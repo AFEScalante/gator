@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func handlerAddfeed(s *state, cmd command) error {
+func handlerAddfeed(s *state, cmd command, user database.User) error {
 	if len(cmd.args) != 2 {
 		return fmt.Errorf("usage: %s <feedname> <feedurl>", cmd.name)
 	}
@@ -17,12 +17,7 @@ func handlerAddfeed(s *state, cmd command) error {
 	feedurl := cmd.args[1]
 
 	ctx := context.Background()
-	user, err := s.db.GetUser(ctx, s.config.CurrentUserName)
-	if err != nil {
-		return err
-	}
-
-	args := database.CreateFeedParams{
+	argsFeed := database.CreateFeedParams{
 		ID: uuid.New(),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
@@ -31,9 +26,22 @@ func handlerAddfeed(s *state, cmd command) error {
 		UserID: user.ID,
 	}
 
-	feedCreated, err := s.db.CreateFeed(ctx, args)
+	feedCreated, err := s.db.CreateFeed(ctx, argsFeed)
 	if err != nil {
 		return err
+	}
+
+	argsFeedFollow := database.CreateFeedFollowParams{
+		ID:        uuid.New(),
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID:    user.ID,
+		FeedID:    feedCreated.ID,
+	}
+
+	_, err = s.db.CreateFeedFollow(ctx, argsFeedFollow)
+	if err != nil {
+		return fmt.Errorf("couldn't follow feed: %w", err)
 	}
 
 	fmt.Printf("Feed registered successfully!\n")
@@ -51,7 +59,7 @@ func handlerFeeds(s *state, cmd command) error {
 	}
 
 	for _, feed := range feeds {
-		fmt.Printf("Name: %s | Url: %s | Username: %s\n", feed.Name, feed.Url, feed.Username.String)
+		fmt.Printf("* Name: %s | Url: %s | Username: %s\n", feed.Feedname, feed.Url, feed.Username.String)
 	}
 
 	return nil

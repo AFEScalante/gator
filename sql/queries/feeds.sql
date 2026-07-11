@@ -19,5 +19,8 @@ feeds
 LEFT JOIN users
 ON feeds.user_id = users.id;
 
+-- name: GetFeedByUrl :many
+SELECT * FROM feeds WHERE url=$1;
+
 -- name: GetFeedsByUser :many
 SELECT * FROM feeds WHERE user_id=$1;
